@@ -10,7 +10,7 @@
   list                            列出已建学科
 
 运行（用项目解释器，不要用 python/python3，它们不在 PATH 上）：
-  D:/anaconda3/envs/py310/python.exe core/kb_cli.py build-all
+  D:/anaconda3/envs/py310/python.exe skills/study-tracker/scripts/kb_cli.py build-all
 """
 
 from __future__ import annotations

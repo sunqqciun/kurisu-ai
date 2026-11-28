@@ -99,7 +99,7 @@ knowledge_base/
     └── _questions.md      ← 题库（题目 + 章节 + 代表性）
 ```
 
-### 命令（用 core/kb_cli.py，逻辑在 core/kb_store.py）
+### 命令（用 skills/study-tracker/scripts/kb_cli.py，逻辑在 kb_store.py）
 
 | 想做什么 | 子命令 |
 |---|---|
@@ -111,9 +111,9 @@ knowledge_base/
 例：
 
 ```bash
-<解释器绝对路径> core/kb_cli.py review --subject 泛函分析 --top 20
-<解释器绝对路径> core/kb_cli.py search --subject 泛函分析 --query Hahn
-<解释器绝对路径> core/kb_cli.py list
+<解释器绝对路径> skills/study-tracker/scripts/kb_cli.py review --subject 泛函分析 --top 20
+<解释器绝对路径> skills/study-tracker/scripts/kb_cli.py search --subject 泛函分析 --query Hahn
+<解释器绝对路径> skills/study-tracker/scripts/kb_cli.py list
 ```
 
 ### 重要度会自动涨（模型不用手动 touch）

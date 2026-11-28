@@ -32,7 +32,11 @@ _CORE = _Path(__file__).resolve().parent / "core"
 if _CORE.is_dir() and str(_CORE) not in _sys.path:
     _sys.path.insert(0, str(_CORE))
 
-    _sys.path.insert(0, str(_CORE))
+# 知识库（kb_store / kb_generate / kb_cli / cn2en）属于 study-tracker 技能，
+# 放在 skills/study-tracker/scripts/ 下，这里补进 sys.path 供 import kb_store。
+_SKILL_KB = _Path(__file__).resolve().parent / "skills" / "study-tracker" / "scripts"
+if _SKILL_KB.is_dir() and str(_SKILL_KB) not in _sys.path:
+    _sys.path.insert(0, str(_SKILL_KB))
 
 
 import argparse
