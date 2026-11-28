@@ -38,11 +38,14 @@ import cn2en  # noqa: E402  中文数学术语 → 英文（norm_key 用）
 
 
 def data_dir() -> Path:
-    """运行期数据目录。优先 KURISU_DATA_DIR，否则项目根 data/（和 study.py 一致）。"""
+    """运行期数据目录。优先 KURISU_DATA_DIR，否则项目根 data/（和 study.py 一致）。
+
+    会自动创建目录，保证从空环境（没有 data/）也能直接建库。
+    """
     env = os.getenv("KURISU_DATA_DIR", "").strip()
-    if env:
-        return Path(env)
-    return Path(__file__).resolve().parent.parent / "data"
+    base = Path(env) if env else (Path(__file__).resolve().parent.parent / "data")
+    base.mkdir(parents=True, exist_ok=True)
+    return base
 
 
 DB_PATH = data_dir() / "kb.db"
@@ -107,6 +110,8 @@ CREATE TABLE IF NOT EXISTS question (
 """
 
 _SEP = re.compile(r"[\s\-_·\u2013\u2014\u2015]+")
+# 名字里带这些词的，动态新建时算「定理」，否则算「概念」
+_THEOREM_RE = re.compile(r"定理|引理|命题|推论|公式|不等式|判据|准则")
 
 
 def norm_key(name: str) -> str:
@@ -311,13 +316,53 @@ def _find_kp_id(conn: sqlite3.Connection, slug: str, name: str) -> int | None:
     return None
 
 
-def touch_kp(slug: str, name: str, source: str = "user_question") -> bool:
-    """用户提到某定理 → 写一条提及日志 + mention_count +1。返回是否命中。
+def _ensure_subject(conn: sqlite3.Connection, slug: str) -> None:
+    """确保 subject 表里有这一科（动态知识库：第一次提到某科时建）。"""
+    cn = next((c for c, s in SUBJECTS if s == slug), slug)
+    conn.execute(
+        "INSERT INTO subject(slug, name, overview, built_at) "
+        "VALUES(?,?,?,?) ON CONFLICT(slug) DO NOTHING",
+        (slug, cn, f"# {cn}\n\n（知识库随使用自动积累，暂无预置总览。）",
+         int(time.time())),
+    )
 
+
+def _create_kp(conn: sqlite3.Connection, slug: str, name: str) -> int | None:
+    """新建一条知识点（动态知识库：问到没见过的知识点就建一条）。
+
+    kind 从名字推断；chapter 用「未分类」占位（后续可从题目里带章节）。
+    """
+    _ensure_subject(conn, slug)
+    kind = "theorem" if _THEOREM_RE.search(name or "") else "concept"
+    try:
+        cur = conn.execute(
+            "INSERT INTO kp(subject, chapter, chapter_index, name, norm_key, "
+            "kind, statement, aliases, created_at) "
+            "VALUES(?,?,0,?,?,?,?,?,?)",
+            (slug, "未分类", name, norm_key(name), kind, "", "[]",
+             int(time.time())),
+        )
+        kp_id = cur.lastrowid
+        conn.execute(
+            "INSERT INTO kp_stat(kp_id, importance_base, mention_count, "
+            "last_seen) VALUES(?,0.5,0,0)", (kp_id,),
+        )
+        return kp_id
+    except sqlite3.IntegrityError:
+        # UNIQUE(subject, norm_key) 冲突：并发/重复，下次 touch 会命中
+        return None
+
+
+def touch_kp(slug: str, name: str, source: str = "user_question") -> bool:
+    """用户提到某知识点 → 有则更新重要度、无则新建，再写一条提及日志。
+
+    动态知识库：不预置 415 条，问到什么才建什么、再问就涨重要度。
     日志是「为什么重要度是 X」的唯一证据来源，所以必须写。
     """
     with connect() as conn:
         kp_id = _find_kp_id(conn, slug, name)
+        if kp_id is None:
+            kp_id = _create_kp(conn, slug, name)
         if kp_id is None:
             return False
         conn.execute(
@@ -425,7 +470,7 @@ _KIND_CN = {
 def render_framework(slug: str, name: str) -> str:
     kps = list_kp(slug)
     if not kps:
-        return f"# {name} · 知识框架\n\n（尚未建立，运行 kb_cli.py build）\n"
+        return f"# {name} · 知识框架\n\n（暂无知识点，随使用自动积累。）\n"
     lines = [f"# {name} · 知识框架", ""]
     cur_chapter = None
     for k in kps:
