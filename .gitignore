@@ -1,0 +1,63 @@
+# ============================================================
+#  不该进版本控制的东西
+# ============================================================
+
+# ---- 密钥与本地配置 ----
+.env
+.env.local
+*.key
+
+# ---- Python ----
+.venv/
+.venv.old/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# ---- 个人数据（记忆库、设置、截图、日志）----
+#  含用户说过的话和文件路径，属于隐私，只在本机存在
+data/
+*.db
+*.db-journal
+*.db-wal
+*.log
+*.log.1
+
+# ---- Live2D 模型 ----
+#  模型已包含在仓库里（红莉栖.moc3 + 贴图 + 表情动作，约 3 MB）
+
+# ---- 前端依赖与构建产物 ----
+node_modules/
+app/node_modules/
+app/dist/
+app/resources/backend/
+dist/
+build/
+*.blockmap
+
+# ---- 发布产物 ----
+release/*.zip
+release/*.exe
+
+# ---- 语音参考音频（体积大，且是游戏素材）----
+voice_ref/
+
+# ---- Live2D 预览用的引擎与截图 ----
+live2d_preview/preview.png
+live2d_preview/engine/
+
+# ---- 整理时生成的移动清单 ----
+_reorg_log.json
+
+# ---- 别人的参考项目 ----
+#  amadeus-system-new-main 是第三方已停维护的项目（自带 node_modules），
+#  只在本地参考，不纳入本仓库。
+amadeus-system-new-main/
+
+# ---- 编辑器 ----
+.idea/
+.vscode/
+*.swp

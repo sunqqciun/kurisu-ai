@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>牧濑红莉栖</title>
+<link rel="stylesheet" href="/vendor/katex.min.css">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- 背景：纯 CSS，无图片 -->
+<div id="atmosphere">
+  <div id="grid"></div>
+  <div id="scanlines"></div>
+  <div id="vignette"></div>
+</div>
+
+<div id="shell">
+
+  <!-- ==================== 左：形象 ==================== -->
+  <section id="stage-pane">
+    <div id="stage">
+      <canvas id="live2d"></canvas>
+    </div>
+
+    <!-- 形象上方的透明对话框 -->
+    <div id="bubble" class="hidden" role="status" aria-live="polite">
+      <div id="bubble-text"></div>
+    </div>
+
+    <div id="stage-fallback" class="hidden">
+      <div class="fb-inner">
+        <div class="fb-title">形象未加载</div>
+        <div class="fb-msg" id="fb-msg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 右：对话 / 小黑板 ==================== -->
+  <section id="panel-pane">
+
+    <header id="panel-head">
+      <div id="tabs" role="tablist">
+        <button class="tab active" data-view="chat" role="tab">对话</button>
+        <button class="tab" data-view="board" role="tab" id="tab-board">
+          小黑板<span class="dot-badge hidden" id="board-badge"></span>
+        </button>
+      </div>
+      <div class="head-spacer"></div>
+      <button class="icon-btn icon-svg" id="btn-maho" title="和真帆对话">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none"
+             stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-settings" title="设置">设置</button>
+    </header>
+
+    <!-- 对话视图 -->
+    <div id="view-chat" class="view active">
+      <div id="messages"></div>
+      <div id="attach-strip" class="hidden">
+        <div id="attach-thumbs"></div>
+        <span id="attach-note">图片会随下一条消息一起发出去</span>
+        <button id="attach-clear" title="移除全部图片">移除</button>
+      </div>
+      <div id="composer">
+        <button id="btn-attach" title="添加图片（也可以直接拖进来或粘贴）">＋</button>
+        <textarea id="input" rows="1" placeholder="说点什么…（Enter 发送，可拖入图片，/ 开头为本地命令）"></textarea>
+        <button id="send" title="发送">发送</button>
+      </div>
+      <div id="composer-hint">
+        <span id="status-text">就绪</span>
+      </div>
+    </div>
+
+    <!-- 小黑板视图 -->
+    <div id="view-board" class="view">
+      <div id="board">
+        <div class="board-empty" id="board-empty">
+          <div class="be-title">小黑板</div>
+          <div class="be-sub">问她一道数学题，完整推导会写在这里。</div>
+          <div class="be-hint">试试：「解方程 x²-5x+6=0」或「求 x² 从 0 到 1 的定积分」</div>
+        </div>
+      </div>
+      <div id="board-foot">
+        <span id="board-status">—</span>
+      </div>
+    </div>
+
+  </section>
+</div>
+
+<!-- ==================== 设置 ==================== -->
+<div id="modal" class="hidden">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2>设置</h2>
+      <button class="icon-btn" id="modal-close">关闭</button>
+    </header>
+
+    <div class="modal-body">
+
+      <section class="group">
+        <h3>API</h3>
+        <label class="field">
+          <span>API Key</span>
+          <input type="password" id="set-key" placeholder="sk-...">
+          <small id="key-hint">填你自己的 DeepSeek API Key</small>
+        </label>
+        <label class="field">
+          <span>接口地址</span>
+          <input type="text" id="set-base-url" placeholder="https://api.deepseek.com">
+        </label>
+        <div class="row-2">
+          <label class="field">
+            <span>对话模型</span>
+            <input type="text" id="set-chat-model" placeholder="deepseek-flash">
+          </label>
+          <label class="field">
+            <span>视觉模型</span>
+            <input type="text" id="set-vision-model" placeholder="deepseek-flash">
+          </label>
+        </div>
+        <button class="btn" id="btn-test-key">测试连接</button>
+        <div class="test-result hidden" id="test-result"></div>
+      </section>
+
+      <section class="group">
+        <h3>形象与界面</h3>
+        <label class="switch">
+          <input type="checkbox" id="set-show-live2d">
+          <span>显示 Live2D 形象</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="set-bubble">
+          <span>形象上方显示透明对话框</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="set-blackboard">
+          <span>数学题自动切到小黑板</span>
+        </label>
+        <label class="field">
+          <span>形象大小 <b id="scale-val">1.00</b></span>
+          <input type="range" id="set-scale" min="0.5" max="1.8" step="0.05">
+        </label>
+      </section>
+
+      <section class="group">
+        <h3>声音</h3>
+        <label class="switch">
+          <input type="checkbox" id="set-voice">
+          <span>开启语音朗读</span>
+        </label>
+
+        <label class="field">
+          <span>语音后端</span>
+          <select id="set-voice-provider">
+            <option value="browser">系统语音（免费，不联网）</option>
+            <option value="siliconflow">硅基流动（音质好，按量付费）</option>
+          </select>
+          <small>系统语音用浏览器自带的，完全免费、零延迟。想换更好听的再选硅基流动。</small>
+        </label>
+
+        <label class="field">
+          <span>语音服务 Key</span>
+          <input type="password" id="set-voice-key" placeholder="硅基流动 API Key">
+          <small id="voice-key-hint">只有选「硅基流动」时才需要，与对话 API 是分开的服务</small>
+        </label>
+
+        <label class="field">
+          <span>朗读语言</span>
+          <select id="set-voice-language">
+            <option value="japanese">日语（屏幕仍显示中文）</option>
+            <option value="display">照读显示的文字</option>
+          </select>
+          <small>选「日语」时，她会把回复翻成日语再念，但屏幕上依然是中文。</small>
+        </label>
+
+        <label class="field">
+          <span>音色</span>
+          <input type="text" id="set-voice-id" placeholder="留空使用默认音色（克隆的红莉栖）"
+                 list="voice-list">
+          <datalist id="voice-list"></datalist>
+          <small>已经克隆好的音色会自动填上，一般不用改。</small>
+        </label>
+
+        <div class="row">
+          <button class="btn" id="btn-voice-test" type="button">试听</button>
+          <button class="btn" id="btn-voice-stop" type="button">停止</button>
+          <span class="hint" id="voice-test-hint">先听一下效果再决定用哪个</span>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3>屏幕观测</h3>
+        <label class="switch">
+          <input type="checkbox" id="set-watch">
+          <span>允许助手知道我在电脑上做什么</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="set-watch-private">
+          <span>自动跳过敏感窗口（密码管理器、银行等）</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="set-study">
+          <span>数学题后自动分类建档（学习轨迹）</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="set-watch-speak">
+          <span>有建议时主动朗读出来（不只是闪烁）</span>
+        </label>
+        <div class="field-row">
+          <label for="set-watch-interval">观察频率</label>
+          <select id="set-watch-interval">
+            <option value="3">高频 · 3 秒</option>
+            <option value="8" selected>标准 · 8 秒</option>
+            <option value="15">省电 · 15 秒</option>
+            <option value="30">低频 · 30 秒</option>
+          </select>
+        </div>
+        <p class="note">
+          截图会发送到你的 API 服务商做识别，默认保留 24 小时后自动删除。<br>
+          观察攒够几条后会「思考」一次，有建议时任务栏图标会闪烁提醒。
+        </p>
+      </section>
+
+      <section class="group">
+        <h3>文件访问</h3>
+        <label class="switch">
+          <input type="checkbox" id="set-full-file-access">
+          <span>允许自由读写硬盘上的文件</span>
+        </label>
+        <p class="note">
+          关闭时按读取范围判定，越界和写入都要你确认。<br>
+          写系统目录和凭据文件（<code>.ssh</code>）始终拒绝。
+        </p>
+      </section>
+
+      <section class="group">
+        <h3>PowerShell</h3>
+        <label class="switch">
+          <input type="checkbox" id="set-powershell-free">
+          <span>允许直接运行 PowerShell</span>
+        </label>
+        <p class="note">
+          关闭时每次运行都要你确认。<br>
+          PowerShell 能力接近无限制，其它程序（ffmpeg、curl 等）不受此开关影响。
+        </p>
+      </section>
+
+    </div>
+
+    <footer class="modal-foot">
+      <button class="btn" id="btn-open-log"
+              title="在文件管理器里打开日志文件所在目录">打开日志</button>
+      <span id="save-hint" class="save-hint"></span>
+      <button class="btn primary" id="btn-save">保存</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ==================== 真帆（管理者）对话 ==================== -->
+<div id="maho-modal" class="hidden">
+  <div class="maho-card">
+    <header class="maho-head">
+      <img class="maho-head-avatar" src="/static/maho-rounded.png" alt="真帆">
+      <div class="maho-head-title">
+        <h2>比屋定真帆</h2>
+        <small>红莉栖（Amadeus）的管理者</small>
+      </div>
+      <span class="maho-spacer"></span>
+      <button class="icon-btn" id="maho-close" title="关闭">关闭</button>
+    </header>
+    <div class="maho-body">
+      <div id="maho-messages"></div>
+      <div id="maho-composer">
+        <textarea id="maho-input" rows="1" placeholder="问真帆…（Enter 发送）"></textarea>
+        <button id="maho-send" title="发送">发送</button>
+      </div>
+      <div id="maho-status" class="maho-status">—</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-wrap"></div>
+
+<!-- ==================== 操作审批 ==================== -->
+<!-- 需要写入/执行等敏感操作时弹出来。批准是代码层强制的：
+     模型无法伪造批准，它只能发起请求，决定权在用户手里。 -->
+<div id="approval" class="hidden">
+  <div class="ap-card">
+    <header class="ap-head">
+      <span class="ap-risk" id="ap-risk">需要确认</span>
+      <h3 id="ap-title">她要执行一个操作</h3>
+    </header>
+    <div class="ap-body">
+      <div class="ap-row">
+        <span class="ap-label">操作类型</span>
+        <span class="ap-value" id="ap-action">—</span>
+      </div>
+      <div class="ap-row">
+        <span class="ap-label">对象</span>
+        <code class="ap-target" id="ap-target">—</code>
+      </div>
+      <div class="ap-row" id="ap-reason-row">
+        <span class="ap-label">她的理由</span>
+        <span class="ap-value" id="ap-reason">—</span>
+      </div>
+      <div class="ap-note" id="ap-note"></div>
+      <label class="switch ap-remember" id="ap-remember-wrap">
+        <input type="checkbox" id="ap-remember">
+        <span>本次会话内记住这个选择</span>
+      </label>
+    </div>
+    <footer class="ap-foot">
+      <span class="hint" id="ap-countdown"></span>
+      <span class="ap-spacer"></span>
+      <button class="btn" id="ap-deny">拒绝</button>
+      <button class="btn primary" id="ap-allow">允许</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ==================== 首次启动向导 ==================== -->
+<div id="wizard" class="hidden">
+  <div class="wz-card">
+    <header class="wz-head">
+      <div class="wz-dots">
+        <span class="wz-dot"></span><span class="wz-dot"></span>
+        <span class="wz-dot"></span><span class="wz-dot"></span>
+      </div>
+      <h2>初次见面</h2>
+    </header>
+
+    <div class="wz-body">
+
+      <!-- 步骤 1 -->
+      <section class="wz-step active" data-step="welcome">
+        <p class="wz-lead">先花一分钟配好，之后随时能在设置里改。</p>
+        <p class="wz-text">
+          助手需要一个你自己的 API Key 才能说话。
+          <b>Key 只存在你自己电脑上</b>，不会发给我们，也不会写进任何安装包。
+        </p>
+        <div class="wz-note">
+          拿 Key：去 platform.deepseek.com 注册 → 创建 API Key → 复制过来。
+        </div>
+      </section>
+
+      <!-- 步骤 2 -->
+      <section class="wz-step" data-step="api">
+        <label class="wz-field">
+          <span>API Key</span>
+          <input type="password" id="wz-key" placeholder="sk-...">
+        </label>
+        <label class="wz-field">
+          <span>对话模型</span>
+          <input type="text" id="wz-model" placeholder="deepseek-flash">
+        </label>
+        <div class="wz-row">
+          <button class="btn" id="wz-test-btn">测试连接</button>
+          <span class="wz-hint">可以先跳过，之后再填</span>
+        </div>
+        <div class="wz-test" id="wz-test"></div>
+      </section>
+
+      <!-- 步骤 3 -->
+      <section class="wz-step" data-step="files">
+        <p class="wz-lead">她能看到你电脑上的哪些文件？</p>
+        <p class="wz-text">
+          这是<b>你自己的隐私边界</b>，由你决定。选保守一点也没关系，
+          以后想放开随时可以在设置里改。
+        </p>
+
+        <label class="wz-scope" data-scope="minimal">
+          <input type="radio" name="readscope" value="minimal" checked>
+          <div class="wz-scope-body">
+            <div class="wz-scope-title">只读共享文件夹<span class="wz-tag">推荐</span></div>
+            <div class="wz-scope-desc">
+              她只能看到程序目录和一个 <code>shared/</code> 文件夹。
+              想让她看什么文件，就复制进 <code>shared/</code> 里。
+              硬盘其它地方一律读不到。
+            </div>
+          </div>
+        </label>
+
+        <label class="wz-scope" data-scope="common">
+          <input type="radio" name="readscope" value="common">
+          <div class="wz-scope-body">
+            <div class="wz-scope-title">能读桌面 / 文档 / 下载</div>
+            <div class="wz-scope-desc">
+              方便一些。会自动跳过 AppData、Windows、Program Files
+              这类系统与配置目录，以及 <code>.ssh</code> 之类凭据位置。
+            </div>
+          </div>
+        </label>
+
+        <label class="wz-scope" data-scope="full">
+          <input type="radio" name="readscope" value="full">
+          <div class="wz-scope-body">
+            <div class="wz-scope-title">全盘可读</div>
+            <div class="wz-scope-desc">
+              硬盘上任何普通文件她都能看到。方便，但<b>请确认你不介意</b>。
+              凭据文件（<code>.ssh</code>、<code>id_rsa</code>）无论哪档都读不到。
+            </div>
+          </div>
+        </label>
+
+        <div class="wz-note">
+          无论选哪档：<b>写文件、删文件、执行程序</b>都需要你逐次批准，
+          系统目录和提权操作是硬性拒绝。每次判定都记在审计日志里。
+        </div>
+      </section>
+
+      <!-- 步骤 4 -->
+      <section class="wz-step" data-step="watch">
+        <p class="wz-lead">要不要让她知道你在忙什么？</p>
+        <p class="wz-text">
+          开启后，她会偶尔看一眼你的屏幕，从而知道你大概在做什么
+          （「你刚才在改那个脚本？」）。截图只在你自己的电脑和你的 API 服务商之间，
+          <b>默认保留 24 小时后自动删除</b>。
+        </p>
+        <label class="switch wz-switch">
+          <input type="checkbox" id="wz-watch" checked>
+          <span>允许她了解我的电脑活动</span>
+        </label>
+        <label class="switch wz-switch">
+          <input type="checkbox" id="wz-watch-private" checked>
+          <span>自动跳过敏感窗口（密码管理器、银行等）</span>
+        </label>
+        <div class="wz-note">
+          随时可以在设置里关闭，或用输入框的 <code>/watch off</code> 临时停掉。
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="wz-foot">
+      <button class="btn" id="wz-prev">上一步</button>
+      <span class="wz-spacer"></span>
+      <button class="btn primary" id="wz-next">下一步</button>
+    </footer>
+  </div>
+</div>
+
+<!-- 引擎：本地文件 -->
+<script src="/vendor/live2dcubismcore.min.js"></script>
+<script src="/vendor/live2d.min.js"></script>
+<script src="/vendor/pixi.min.js"></script>
+<script src="/vendor/index.min.js"></script>
+<script src="/vendor/katex.min.js"></script>
+
+<script src="/static/boot.js"></script>
+<script src="/static/live2d-stage.js"></script>
+<script src="/static/voice.js"></script>
+<script src="/static/markdown.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/approval.js"></script>
+<script src="/static/logs.js"></script>
+<script src="/static/settings.js"></script>
+<script src="/static/wizard.js"></script>
+</body>
+</html>

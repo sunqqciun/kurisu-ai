@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>小黑板测试</title>
+<link rel="stylesheet" href="/vendor/katex.min.css">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  #report{
+    position:fixed;top:8px;left:8px;z-index:99;font:12px/1.55 Consolas,monospace;
+    background:rgba(0,0,0,.88);color:#8fe3ab;padding:10px 13px;border-radius:7px;
+    white-space:pre;border:1px solid #2a4;
+  }
+  #report.bad{color:#f0907e;border-color:#a42}
+</style>
+</head>
+<body>
+<div id="atmosphere"><div id="grid"></div><div id="scanlines"></div><div id="vignette"></div></div>
+
+<div id="shell">
+  <section id="stage-pane"><div id="stage"></div></section>
+  <section id="panel-pane">
+    <header id="panel-head">
+      <div id="tabs"><button class="tab" data-view="chat">对话</button>
+      <button class="tab active" data-view="board">小黑板</button></div>
+      <div class="head-spacer"></div>
+      <button class="icon-btn">设置</button>
+    </header>
+    <div id="view-chat" class="view"><div id="messages"></div></div>
+    <div id="view-board" class="view active">
+      <div id="board"></div>
+      <div id="board-foot"><span id="board-status">—</span></div>
+    </div>
+  </section>
+</div>
+<div id="report">测量中…</div>
+
+<!-- 和真实应用一致的依赖 -->
+<script src="/vendor/katex.min.js"></script>
+<script src="/static/markdown.js"></script>
+<script>
+(function () {
+  var board  = document.getElementById("board");
+  var view   = document.getElementById("view-board");
+  var panel  = document.getElementById("panel-pane");
+  var report = document.getElementById("report");
+
+  // ---- 1) KaTeX 是否可用 ----
+  var katexOk = !!(window.katex && window.katex.renderToString);
+
+  // ---- 2) 用真实的 markdown 渲染器生成内容 ----
+  var sample = [
+    "## 解题思路",
+    "",
+    "先把左边的多项式因式分解：",
+    "",
+    "$$x^2 - 5x + 6 = (x-2)(x-3)$$",
+    "",
+    "令每个因子为零，得到 $x = 2$ 或 $x = 3$。",
+    "",
+    "- 步骤一：识别二次三项式",
+    "- 步骤二：寻找两个数，积为 $6$，和为 $-5$",
+    "- 步骤三：写成 $(x-2)(x-3)$",
+    "",
+    "**结论：** $x_1 = 2,\\; x_2 = 3$",
+    "",
+    "行内公式测试：$\\frac{1}{3} + \\frac{1}{6} = \\frac{1}{2}$，"
+    + "根号 $\\sqrt{2}$，求和 $\\sum_{i=1}^{n} i$。",
+    "",
+    "> 注意：判别式 $\\Delta = b^2 - 4ac = 25 - 24 = 1 > 0$，所以有两个不等实根。"
+  ].join("\n");
+
+  var html = "";
+  for (var i = 1; i <= 10; i++) {
+    html += '<div class="board-section">';
+    html += '<div class="board-q">题目 ' + i + '：解方程 x^2 - 5x + 6 = 0</div>';
+    html += MD.render(sample);
+    html += "</div>";
+  }
+  board.innerHTML = html;
+
+  // ---- 3) 测量滚动 ----
+  setTimeout(function () {
+    var lines = [];
+
+    lines.push("KaTeX 已加载      : " + katexOk);
+    var katexNodes = board.querySelectorAll(".katex").length;
+    var displayNodes = board.querySelectorAll(".katex-display").length;
+    lines.push("渲染出的公式节点  : " + katexNodes);
+    lines.push("其中独立公式      : " + displayNodes);
+    lines.push("残留未渲染的 $$   : " + (board.textContent.match(/\$\$/g) || []).length);
+    lines.push("");
+
+    lines.push("panel  client=" + Math.round(panel.clientHeight)
+             + " scroll=" + Math.round(panel.scrollHeight));
+    lines.push("view   client=" + Math.round(view.clientHeight)
+             + " scroll=" + Math.round(view.scrollHeight));
+    lines.push("board  client=" + Math.round(board.clientHeight)
+             + " scroll=" + Math.round(board.scrollHeight));
+    lines.push("");
+
+    var isKaTeX = katexOk && katexNodes > 0;
+    var noRaw = (board.textContent.match(/\$\$/g) || []).length === 0;
+    var canScroll = board.scrollHeight > board.clientHeight + 2;
+    var fits = view.clientHeight <= panel.clientHeight + 2;
+
+    board.scrollTop = 99999;
+    var scrolled = board.scrollTop > 0;
+    lines.push("scrollTop 生效后  : " + Math.round(board.scrollTop) + "px");
+    lines.push("");
+
+    lines.push("公式渲染正确  : " + isKaTeX);
+    lines.push("没残留 $$ 标记: " + noRaw);
+    lines.push("内容可滚动    : " + canScroll);
+    lines.push("布局没撑破    : " + fits);
+    lines.push("真的滚动了    : " + scrolled);
+    lines.push("");
+
+    var ok = isKaTeX && noRaw && canScroll && fits && scrolled;
+    lines.push(ok ? "结论: PASS 小黑板 + 公式都正常" : "结论: FAIL");
+
+    report.textContent = lines.join("\n");
+    if (!ok) report.className = "bad";
+    board.scrollTop = 0;
+  }, 600);
+})();
+</script>
+</body>
+</html>

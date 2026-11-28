@@ -1,0 +1,60 @@
+# ============================================================
+#  项目依赖（锁定精确版本）
+# ============================================================
+#
+# Python 版本：**3.10.20**（conda env py310，即
+#   D:\anaconda3\envs\py310\python.exe）
+# 全项目只用一个解释器，不要另建 venv。
+#
+# ## 为什么用 == 而不是 >=
+#
+# 3.10 已经过了官方安全维护期，而部分生态**已经不支持 3.10**：
+#   numpy  最新版要求 >=3.12
+#   pandas 最新版要求 >=3.11
+#
+# 用 `>=` 的话，某天 `pip install -r requirements.txt` 会拉到不能用的
+# 新版，直接崩。锁死版本 = 重装可复现。
+#
+# ## 升级前的检查清单
+#
+# 1. 目标包的新版是否还支持 3.10（看 PyPI 的 requires-python）
+# 2. `openai` 不能随意升 —— 要和 langchain-openai 兼容：
+#      langchain-openai 1.4.1 要求 openai>=2.45.0,<3.0.0
+#    升到 3.x 会让 langchain 那套坏掉。
+# 3. 升完跑 `tests\run_tests.py`，全绿再提交。
+#
+# ## 什么时候该迁移到更新的 Python
+#
+# 任一命中就考虑升级（建议 3.12）：
+#   * 想用的某包不再支持 3.10
+#   * 遇到 3.10 的 bug 且已在新版修复
+#   * 要正式发布给别人用之前（提前验证，别等出问题）
+
+# --- 项目核心 ---
+openai==2.53.0          # 受 langchain-openai 约束，不能升 3.x
+python-dotenv==1.2.2
+jieba==0.42.1
+httpx==0.28.1
+sympy==1.14.0
+mpmath==1.3.0            # sympy 依赖；integral 技能独立数值复核直接 import
+antlr4-python3-runtime==4.11   # sympy 的 parse_latex 需要（判分用）
+flask==3.1.3
+pillow==11.1.0
+pypdf==6.21.4           # PDF 文字层抽取（read_pdf 工具）
+pymupdf==1.28.2         # PDF 渲染成图，扫描版视觉识别（read_pdf_pages 工具）
+python-docx==1.2.0      # Word 解析（read_document 工具）
+python-pptx==1.0.2      # PowerPoint 解析（read_document 工具）
+mutagen==1.48.1         # 语音精确时长检测
+mistune==3.2.0          # markdown → HTML（tools/md2html.py）
+
+# --- 数据分析技能 ---
+pandas==2.3.3           # 最新版(3.x)要求 >=3.11，锁在 2.x
+numpy==2.0.1            # 最新版(2.5)要求 >=3.12，锁在 2.0
+matplotlib==3.10.8
+PyMySQL==1.2.0
+openpyxl==3.1.5
+xlsxwriter==3.3.0
+beautifulsoup4==4.14.3
+lxml==6.1.3
+requests==2.33.1
+playwright==1.64.1      # 装完还要 `playwright install chromium`

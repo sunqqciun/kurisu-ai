@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>开机动画冻结帧</title>
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  #atmosphere, #shell, #modal, #toast-wrap { visibility:hidden }
+  #freeze-tag{
+    position:fixed;left:12px;bottom:12px;z-index:300;
+    font:11.5px Consolas,monospace;color:#8fe3ab;white-space:pre-line;
+    background:rgba(0,0,0,.8);padding:8px 12px;border-radius:6px;
+    border:1px solid #2a4;line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div id="freeze-tag">初始化…</div>
+
+<div id="atmosphere"><div id="grid"></div><div id="scanlines"></div><div id="vignette"></div></div>
+<div id="shell">
+  <section id="stage-pane"><div id="stage"><canvas id="live2d"></canvas></div></section>
+  <section id="panel-pane">
+    <header id="panel-head"><div id="tabs">
+      <button class="tab active" data-view="chat">对话</button>
+      <button class="tab" data-view="board" id="tab-board">小黑板<span class="hidden" id="board-badge"></span></button>
+    </div><div class="head-spacer"></div>
+    <button class="icon-btn" id="btn-clear">清空</button>
+    <button class="icon-btn" id="btn-settings">设置</button></header>
+    <div id="view-chat" class="view active">
+      <div id="messages"></div>
+      <div id="composer"><textarea id="input" rows="1"></textarea><button id="send">发送</button></div>
+      <div id="composer-hint"><span id="status-text">—</span></div>
+    </div>
+    <div id="view-board" class="view"><div id="board"></div>
+      <div id="board-foot"><span id="board-status">—</span></div></div>
+  </section>
+</div>
+
+<script>
+/**
+ * 冻结帧测试
+ *
+ * 开机动画是时间驱动的，virtual-time-budget 会一路冲到结束，抓不到中间帧。
+ * 所以这里在 boot.js **加载之前**就把 setTimeout / rAF / performance.now
+ * 换成手动时钟，然后手动调用 Boot.boot()，把动画精确定格在指定时刻。
+ *
+ * 用法：boot-test.html?at=2900   冻结在 2900ms
+ */
+(function () {
+  var params = new URLSearchParams(location.search);
+  var freezeAt = parseInt(params.get("at") || "2900", 10);
+
+  var vnow = 0;
+  var queue = [];
+
+  // ---- 在 boot.js 之前劫持时钟 ----
+  var realSetTimeout = window.setTimeout.bind(window);
+  window.setTimeout = function (fn, ms) {
+    queue.push({ time: vnow + (ms || 0), fn: fn });
+    return queue.length;
+  };
+  window.clearTimeout = function () {};
+  window.requestAnimationFrame = function (fn) {
+    queue.push({ time: vnow + 16, fn: function () { fn(vnow + 16); } });
+    return queue.length;
+  };
+  try {
+    Object.defineProperty(window.performance, "now", {
+      configurable: true, value: function () { return vnow; },
+    });
+  } catch (e) {
+    window.performance.now = function () { return vnow; };
+  }
+
+  function advance(target) {
+    var guard = 0;
+    while (guard++ < 50000) {
+      var best = null;
+      for (var i = 0; i < queue.length; i++) {
+        if (queue[i].time <= target) {
+          if (!best || queue[i].time < best.time) best = queue[i];
+        }
+      }
+      if (!best) break;
+      queue.splice(queue.indexOf(best), 1);
+      vnow = best.time;
+      try { best.fn(); } catch (err) { console.warn("任务出错", err); }
+    }
+    vnow = target;
+  }
+
+  function report() {
+    var boot = document.getElementById("boot");
+    var out = ["冻结 @ " + freezeAt + "ms"];
+    out.push("boot 容器: " + (boot ? "存在" : "已移除"));
+    if (boot) {
+      var lines = boot.querySelectorAll(".boot-line");
+      var shown = boot.querySelectorAll(".boot-line.show");
+      var mark = document.getElementById("boot-mark");
+      var fill = document.getElementById("boot-fill");
+      var pct = document.getElementById("boot-percent");
+      out.push("终端行: " + shown.length + "/" + lines.length);
+      out.push("标记 show: " + !!(mark && mark.classList.contains("show"))
+               + "  opacity=" + (mark ? getComputedStyle(mark).opacity : "-"));
+      out.push("进度: " + (fill ? (fill.style.width || "0") : "-")
+               + "  " + (pct ? pct.textContent : "-"));
+      out.push("climax: " + boot.classList.contains("boot-climax"));
+    }
+    document.getElementById("freeze-tag").textContent = out.join("\n");
+    window.__FREEZE__ = out;
+  }
+
+  window.addEventListener("load", function () {
+    var s = document.createElement("script");
+    s.src = "/static/boot.js";
+    s.onload = function () {
+      try {
+        window.Boot.boot();
+      } catch (e) {
+        console.warn("boot 启动失败", e);
+      }
+      advance(freezeAt);
+      report();
+    };
+    s.onerror = function () {
+      document.getElementById("freeze-tag").textContent = "boot.js 加载失败";
+    };
+    document.head.appendChild(s);
+  });
+})();
+</script>
+</body>
+</html>

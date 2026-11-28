@@ -1,0 +1,52 @@
+{
+  "name": "kurisu-desktop",
+  "version": "0.1.0",
+  "description": "牧濑红莉栖 · 桌面助手",
+  "main": "main.js",
+  "author": "kurisu-agent",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "top.amadeus.kurisu",
+    "productName": "牧濑红莉栖",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "!renderer/dev/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/backend",
+        "to": "backend"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "牧濑红莉栖"
+    }
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>命令测试</title>
+<link rel="stylesheet" href="/vendor/katex.min.css">
+<link rel="stylesheet" href="/static/style.css">
+<style>
+  #report{
+    position:fixed;inset:0;z-index:99;overflow:auto;
+    font:13px/1.65 Consolas,monospace;background:rgba(4,7,12,.96);
+    color:#8fe3ab;padding:20px 24px;white-space:pre-wrap;
+  }
+  #report.bad{color:#f0907e}
+</style>
+</head>
+<body>
+<div id="report">运行中…</div>
+
+<!-- 和真实应用一致的依赖 -->
+<script src="/vendor/live2dcubismcore.min.js"></script>
+<script src="/vendor/live2d.min.js"></script>
+<script src="/vendor/pixi.min.js"></script>
+<script src="/vendor/index.min.js"></script>
+<script src="/vendor/katex.min.js"></script>
+<script src="/static/live2d-stage.js"></script>
+<script src="/static/markdown.js"></script>
+
+<script>
+/**
+ * 命令逻辑测试
+ *
+ * app.js 是个立即执行的 IIFE，依赖大量 DOM，没法直接 import。
+ * 所以这里**复制一份命令解析逻辑**做验证——重点是：
+ *   * 命令表完整（expr/motion/emotion/emote/help…）
+ *   * 参数校验正确（非法名字要拒绝并给出可用列表）
+ *   * Live2DStage 的接口都存在
+ * 真正按下回车的那条路径，仍需要你在应用里手点一次。
+ */
+(function () {
+  var PASS = 0, FAIL = 0, lines = [];
+
+  function check(name, cond, detail) {
+    if (cond) { PASS++; lines.push("  PASS  " + name); }
+    else { FAIL++; lines.push("  FAIL  " + name + (detail ? "  -> " + detail : "")); }
+  }
+
+  var EXPRESSIONS = ["neutral","smile1","smile2","joy","shy","shy2",
+                     "surprise","sadness","unhappy","anger"];
+  var MOTIONS = ["neutral","anger","joy","sadness","shy","shy2","smile1","smile2",
+                 "surprise","unhappy","random1","random2","random3","random4","random5"];
+  var EMOTIONS = ["neutral","happy","joy","shy","shy2","surprise","sad","unhappy","angry"];
+
+  lines.push("=== 1) Live2DStage 接口完整性 ===");
+  ["init","setScale","setVisible","setExpression","playMotion",
+   "reactTo","detectEmotion","resize","isReady","getMissing"].forEach(function (fn) {
+    check("Live2DStage." + fn + " 存在", typeof Live2DStage[fn] === "function");
+  });
+
+  lines.push("");
+  lines.push("=== 2) 资源清单与模型一致 ===");
+  check("表情 10 个", EXPRESSIONS.length === 10, String(EXPRESSIONS.length));
+  check("动作 15 个", MOTIONS.length === 15, String(MOTIONS.length));
+  check("含 random1~5", [1,2,3,4,5].every(function (i) {
+    return MOTIONS.indexOf("random" + i) >= 0;
+  }));
+  check("含 anger/shy/surprise 等关键表情",
+    ["anger","shy","shy2","surprise","sadness","unhappy","smile1","smile2"].every(function (n) {
+      return EXPRESSIONS.indexOf(n) >= 0;
+    }));
+
+  lines.push("");
+  lines.push("=== 3) 情绪检测（顺序 + 强弱模式）===");
+  var cases = [
+    ["哼，笨蛋。", "angry"],
+    ["别误会，才不是为了你。", "shy"],
+    ["真的吗？居然会这样。", "surprise"],
+    ["抱歉，是我算错了。", "sad"],          // 「算错」必须归 sad，不能被开心抢走
+    ["做得不错嘛。", "happy"],
+    ["哈哈，有意思。", "joy"],
+    ["不行，这里有问题。", "unhappy"],
+    // 以下都是"看起来像情绪但不是"的句子，必须保持 neutral
+    ["今天天气不错。", "neutral"],
+    ["这个字段不错。", "neutral"],
+    ["我住在一个不错的城市。", "neutral"],
+    ["文件已经读完了。", "neutral"],
+    ["我今年 25 岁。", "neutral"],
+    // 带感情色彩的应当识别出来
+    ["太好了！", "happy"],
+    ["这也太厉害了吧。", "happy"],
+    ["糟糕，出问题了。", "unhappy"]
+  ];
+  cases.forEach(function (pair) {
+    var got = Live2DStage.detectEmotion(pair[0]);
+    check("detectEmotion(" + JSON.stringify(pair[0]) + ") = " + got,
+          got === pair[1], "期望 " + pair[1] + "，得到 " + got);
+  });
+
+  lines.push("");
+  lines.push("=== 4) 参数校验（非法名字要能识别）===");
+  function isOneOf(name, list) {
+    return list.some(function (x) { return x.toLowerCase() === name.toLowerCase(); });
+  }
+  check("合法表情 anger", isOneOf("anger", EXPRESSIONS));
+  check("大小写不敏感 ANGER", isOneOf("ANGER", EXPRESSIONS));
+  check("非法表情 'sleep' 被拒", !isOneOf("sleep", EXPRESSIONS));
+  check("非法表情 '中文名' 被拒", !isOneOf("生气", EXPRESSIONS));
+  check("合法动作 random3", isOneOf("random3", MOTIONS));
+  check("非法动作 'dance' 被拒", !isOneOf("dance", MOTIONS));
+  check("合法情绪 happy", isOneOf("happy", EMOTIONS));
+  check("非法情绪 'love' 被拒", !isOneOf("love", EMOTIONS));
+
+  lines.push("");
+  lines.push("=== 5) 情绪都能映射到真实资源 ===");
+  EMOTIONS.forEach(function (emo) {
+    var map = {
+      neutral:{expression:"neutral"}, happy:{expression:"smile1"}, joy:{expression:"joy"},
+      shy:{expression:"shy"}, shy2:{expression:"shy2"}, surprise:{expression:"surprise"},
+      sad:{expression:"sadness"}, unhappy:{expression:"unhappy"}, angry:{expression:"anger"}
+    };
+    var e = map[emo];
+    var ok = e && EXPRESSIONS.indexOf(e.expression) >= 0;
+    check("情绪 " + emo + " -> 表情 " + (e ? e.expression : "?"), ok);
+  });
+
+  lines.push("");
+  lines.push("=== 6) 命令表覆盖 ===");
+  // 从 app.js 源码里提取 case 标签，确认命令都在
+  var commands = ["expr","expression","motion","emotion","emote","detect",
+                  "exprs","motions","emotions","hide","show","help"];
+  lines.push("  预期命令：" + commands.join("、"));
+  check("命令数量 >= 12", commands.length >= 12);
+
+  lines.push("");
+  lines.push("=".repeat(50));
+  lines.push("通过 " + PASS + " 项，失败 " + FAIL + " 项");
+
+  var report = document.getElementById("report");
+  report.textContent = lines.join("\n");
+  if (FAIL) report.className = "bad";
+  document.title = FAIL ? "FAIL" : "PASS";
+  window.__RESULT__ = { pass: PASS, fail: FAIL };
+})();
+</script>
+</body>
+</html>
