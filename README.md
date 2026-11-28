@@ -7,14 +7,10 @@
 
 **一键安装**：双击 `install.bat`（或 `python install.py`）。
 
-它会自动：检查 Python / Node.js → 装 Python 依赖（清华镜像）→ 装 Electron（npmmirror 镜像）→ 引导你填 API Key。缺 Python / Node.js 时会提示去官网下载。
+它会自动：检查 Python / Node.js → 在项目里建 `.venv` 并装 Python 依赖（清华镜像）→ 装 Electron（npmmirror 镜像，进 `app/node_modules`）→ 引导你填 API Key。
 
-> 也可以手动装：
->
-> ```powershell
-> pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-> cd app && npm install --registry=https://registry.npmmirror.com
-> ```
+> **所有依赖都装在 `kurisu-ai` 文件夹里**（`.venv/` + `app/node_modules/` + `data/`），
+> 删掉文件夹就等于全删干净，不往全局 Python 或 `%APPDATA%` 留东西。
 
 API Key 写在 `.env`（模板见 `.env.example`，安装程序会引导填写）：
 
@@ -30,14 +26,14 @@ start.cmd        # 打开桌面窗口：自动拉起后端 + 显示牧濑红莉�
 ```
 
 > Electron 会自动找 Python 解释器，按优先级：环境变量 `KURISU_PYTHON` →
-> `.env` 里的 `KURISU_DATA_PYTHON` → `D:\anaconda3\envs\py310\python.exe`。
-> 换机器时在 `.env` 里设 `KURISU_DATA_PYTHON` 指向你的 python.exe 即可。
+> `.env` 里的 `KURISU_DATA_PYTHON`（安装程序会自动写成项目内的 `.venv`）→
+> `D:\anaconda3\envs\py310\python.exe` → 项目内 `.venv\Scripts\python.exe`。
 
 ### 其它入口（不用桌面窗口）
 
 ```powershell
-python main.py              # 终端版
-python desktop_server.py    # Flask 后端，浏览器打开 http://127.0.0.1:8899
+.venv\Scripts\python.exe main.py              # 终端版
+.venv\Scripts\python.exe desktop_server.py    # Flask 后端，浏览器打开 http://127.0.0.1:8899
 ```
 
 ---

@@ -154,10 +154,12 @@ function resolveBackend() {
 function startBackend(port, token) {
   const { command, args, cwd } = resolveBackend();
 
-  // 数据目录必须是**用户可写且稳定**的位置。
-  // 不传的话：开发模式会落到项目里的 data/，打包模式会落到 PyInstaller
-  // 的临时解包目录——那个目录每次启动都不一样，记忆重启就丢。
-  const dataDir = path.join(app.getPath("userData"), "data");
+  // 数据目录：
+  //   源码模式 → 项目内 data/（删项目就全删干净，不留 %APPDATA% 垃圾）
+  //   打包模式 → 用户目录（解包目录是临时的、只读，写不进去）
+  const dataDir = IS_DEV
+    ? path.join(__dirname, "..", "data")
+    : path.join(app.getPath("userData"), "data");
   try {
     fs.mkdirSync(dataDir, { recursive: true });
   } catch (err) {
