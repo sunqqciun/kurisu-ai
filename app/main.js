@@ -85,8 +85,9 @@ function waitForBackend(port, token, timeoutMs = 45000) {
  *   但硬编码绝对路径不好维护（换机器就废）。所以按优先级找：
  *     1. 环境变量 KURISU_PYTHON（最高优先，方便临时切换）
  *     2. 项目根 .env 里的 KURISU_DATA_PYTHON
- *     3. 约定位置 D:\anaconda3\envs\py310\python.exe
- *     4. 旧的 .venv（兼容，前面都找不到才用）
+ *     3. 项目内 .venv\Scripts\python.exe（install.py 建的虚拟环境）
+ *     4. 项目内 .python\python.exe（install.bat 装的便携 Python）
+ *     5. 本机开发约定位置 D:\anaconda3\envs\py310\python.exe（最后兜底）
  */
 function readEnvValue(key) {
   const root = path.resolve(__dirname, "..");
@@ -112,8 +113,9 @@ function findDevPython(root) {
   if (process.env.KURISU_PYTHON) candidates.push(process.env.KURISU_PYTHON);
   const fromEnv = readEnvValue("KURISU_DATA_PYTHON");
   if (fromEnv) candidates.push(fromEnv);
-  candidates.push("D:\\anaconda3\\envs\\py310\\python.exe");
   candidates.push(path.join(root, ".venv", "Scripts", "python.exe"));
+  candidates.push(path.join(root, ".python", "python.exe"));
+  candidates.push("D:\\anaconda3\\envs\\py310\\python.exe"); // 仅本机开发兜底
 
   for (const c of candidates) {
     if (c && fs.existsSync(c)) return c;
