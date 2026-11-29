@@ -5,10 +5,11 @@ cd /d "%~dp0"
 title 牧濑红莉栖 一键安装
 
 REM 国内镜像源
-set "PY_URL=https://registry.npmmirror.com/-/binary/python/3.12.10/python-3.12.10-amd64.exe"
+set "PY_EMBED_URL=https://registry.npmmirror.com/-/binary/python/3.12.10/python-3.12.10-embed-amd64.zip"
 set "NODE_ZIP_URL=https://registry.npmmirror.com/-/binary/node/v20.18.0/node-v20.18.0-win-x64.zip"
+set "GETPIP_URL=https://bootstrap.pypa.io/get-pip.py"
 
-REM 全部装进项目文件夹（删文件夹即全删干净）
+REM 全部装进项目文件夹
 set "PY_DIR=%~dp0.python"
 set "NODE_DIR=%~dp0.node\node-v20.18.0-win-x64"
 
@@ -17,31 +18,33 @@ echo   牧濑红莉栖 AI 助手 —— 一键安装
 echo ================================================
 echo.
 
-REM ---- 1. Python（装进项目 .python）----
+REM ---- 1. Python（embeddable 便携版，解压进 .python）----
 if exist "%PY_DIR%\python.exe" (
   echo [1/3] Python 已存在（.python），跳过。
 ) else (
-  echo [1/3] 下载并安装 Python 3.12 到项目文件夹 ...
-  curl -L --retry 2 -o "%TEMP%\python-3.12.10-amd64.exe" "%PY_URL%"
+  echo [1/3] 下载并解压 Python 3.12 到项目 .python ...
+  curl -L --retry 2 -o "%TEMP%\python-embed.zip" "%PY_EMBED_URL%"
   if errorlevel 1 goto fail
-  "%TEMP%\python-3.12.10-amd64.exe" /quiet InstallAllUsers=0 TargetDir="%PY_DIR%" PrependPath=0 Include_test=0 Include_launcher=0
-  if exist "%PY_DIR%\python.exe" (
-    echo        Python 装到了 .python
-  ) else (
-    echo        [警告] Python 没装到预期位置，请看上面的报错。
-  )
+  mkdir "%PY_DIR%"
+  tar -xf "%TEMP%\python-embed.zip" -C "%PY_DIR%"
+  echo        启用 site-packages ...
+  >>"%PY_DIR%\python312._pth" echo import site
+  echo        安装 pip（清华镜像）...
+  curl -L --retry 2 -o "%TEMP%\get-pip.py" "%GETPIP_URL%"
+  "%PY_DIR%\python.exe" "%TEMP%\get-pip.py" --index-url https://pypi.tuna.tsinghua.edu.cn/simple --no-warn-script-location
+  echo        Python 装到了 .python
 )
 echo.
 
-REM ---- 2. Node.js（解压进项目 .node）----
+REM ---- 2. Node.js（zip 解压进 .node）----
 if exist "%NODE_DIR%\npm.cmd" (
   echo [2/3] Node.js 已存在（.node），跳过。
 ) else (
-  echo [2/3] 下载并解压 Node.js 到项目文件夹 ...
-  curl -L --retry 2 -o "%TEMP%\node-v20.18.0-win-x64.zip" "%NODE_ZIP_URL%"
+  echo [2/3] 下载并解压 Node.js 到项目 .node ...
+  curl -L --retry 2 -o "%TEMP%\node.zip" "%NODE_ZIP_URL%"
   if errorlevel 1 goto fail
   if not exist "%~dp0.node" mkdir "%~dp0.node"
-  tar -xf "%TEMP%\node-v20.18.0-win-x64.zip" -C "%~dp0.node"
+  tar -xf "%TEMP%\node.zip" -C "%~dp0.node"
   echo        Node.js 解压到了 .node
 )
 echo.
