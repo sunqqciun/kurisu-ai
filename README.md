@@ -35,7 +35,7 @@
 
 **一键安装**：双击 `install.bat`。
 
-安装程序会自动：缺 Python / Node.js 就用 winget 自动装 → 在项目目录建虚拟环境并装 Python 依赖 → 装 Electron → 引导填写 DeepSeek API Key。依赖从国内镜像下载，全部装在项目目录内，删除目录即卸载干净。
+安装程序会自动：缺 Python / Node.js 就从国内镜像下载并静默安装 → 在项目目录建虚拟环境并装 Python 依赖 → 装 Electron → 引导填写 DeepSeek API Key。所有下载都走国内镜像（Python/Node.js 用 npmmirror、pip 用清华、npm/Electron 用 npmmirror），全部装在项目目录内，删除目录即卸载干净。
 
 > 如果双击时 Windows 提示「无法验证发布者」，点「更多信息」→「仍要运行」即可（这是下载文件的正常提示）。
 
