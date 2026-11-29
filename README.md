@@ -35,7 +35,7 @@
 
 **一键安装**：双击 `install.bat`。
 
-安装程序会自动：缺 Python / Node.js 就从国内镜像下载并静默安装 → 在项目目录建虚拟环境并装 Python 依赖 → 装 Electron → 引导填写 DeepSeek API Key。所有下载都走国内镜像（Python/Node.js 用 npmmirror、pip 用清华、npm/Electron 用 npmmirror），全部装在项目目录内，删除目录即卸载干净。
+安装程序会自动（一次双击完成）：缺 Python / Node.js 就从国内镜像下载并静默安装 → 建虚拟环境装 Python 依赖 → 装 Electron → 引导填写 DeepSeek API Key。下载均走国内镜像（Python/Node.js 用 npmmirror、pip 用清华、npm/Electron 用 npmmirror）；虚拟环境与 Electron 装在项目目录内，Python 与 Node.js 装在系统标准位置。
 
 > 如果双击时 Windows 提示「无法验证发布者」，点「更多信息」→「仍要运行」即可（这是下载文件的正常提示）。
 
@@ -58,9 +58,9 @@ start.cmd
 ```
 ├── main.py                 终端版入口
 ├── desktop_server.py       桌面版后端（Flask + SSE）
-├── core/                   业务逻辑（记忆、数学、知识库、权限等）
+├── core/                   业务逻辑（记忆、数学、权限等）
 ├── app/                    Electron 桌面壳与前端资源
-├── skills/study-tracker/   学习轨迹技能
+├── skills/study-tracker/   学习轨迹与知识库技能
 ├── live2d/                 Live2D 模型与贴图
 ├── requirements.txt        Python 依赖
 └── .env.example            API Key 配置模板
