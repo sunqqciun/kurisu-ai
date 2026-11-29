@@ -35,7 +35,14 @@ def run(cmd: list[str], cwd: Path | None = None) -> int:
 
 def install_python_deps() -> bool:
     print("[1/3] 安装 Python 依赖（直接装进 .python）")
-    rc = run([sys.executable, "-m", "pip", "install",
+    # 先装 setuptools + wheel：jieba 只有源码包，编译需要 build backend。
+    # embeddable Python 的 get-pip 只装了 pip，不带 setuptools。
+    print("  先装 setuptools / wheel（源码包编译需要）...")
+    run([sys.executable, "-m", "pip", "install", "setuptools", "wheel",
+         "-i", PIP_MIRROR])
+    # --no-build-isolation：embeddable Python 的 venv 不完整，隔离编译会失败，
+    # 改用本环境里刚装好的 setuptools 直接编译。
+    rc = run([sys.executable, "-m", "pip", "install", "--no-build-isolation",
               "-r", "requirements.txt", "-i", PIP_MIRROR])
     return rc == 0
 
