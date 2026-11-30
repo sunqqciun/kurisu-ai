@@ -107,6 +107,7 @@ def create_desktop_shortcut() -> None:
     print("[4/4] 创建桌面快捷方式")
     target = ROOT / "app" / "start.cmd"
     workdir = ROOT / "app"
+    icon = ROOT / "app" / "resources" / "kurisu-rounded.ico"
 
     # embeddable Python 没有 win32com，用 PowerShell 的 WScript.Shell 建 .lnk。
     # 桌面路径用 [Environment]::GetFolderPath('Desktop')，兼容 OneDrive 重定向。
@@ -118,6 +119,7 @@ def create_desktop_shortcut() -> None:
         "$sc = $ws.CreateShortcut((Join-Path $desktop '牧濑红莉栖 AI 助手.lnk'))\n"
         f"$sc.TargetPath = '{target}'\n"
         f"$sc.WorkingDirectory = '{workdir}'\n"
+        f"$sc.IconLocation = '{icon}'\n"
         "$sc.Save()\n",
         encoding="utf-8-sig",
     )
