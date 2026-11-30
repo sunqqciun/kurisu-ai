@@ -1,0 +1,4 @@
+# .bat / .cmd 必须 CRLF：cmd.exe 无法解析 LF 换行（会把整个文件切碎、片段当命令执行）。
+# -text = 不做换行归一化，按原样存储，保证从 GitHub 下载（ZIP/raw）拿到的就是 CRLF。
+*.bat -text
+*.cmd -text
