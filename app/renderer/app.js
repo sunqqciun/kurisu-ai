@@ -144,7 +144,10 @@
       /data:[a-z0-9.+-]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=\s]{200,}/gi,
       "[内嵌图片数据已省略]"
     );
-    s = s.replace(/<\/?(?:p|img|table|thead|tbody|tr|td|th|div|span|font|br)\b[^>]*>/gi, "");
+    // 段落标签保留为换行；<br>/<b>/<i> 交给 MD.render 统一转成换行/强调。
+    // 只去掉真正会捣乱的块级/媒体标签。
+    s = s.replace(/<\/?p\b[^>]*>/gi, "\n");
+    s = s.replace(/<\/?(?:img|table|thead|tbody|tr|td|th|div|span|font)\b[^>]*>/gi, "");
     return s;
   }
 

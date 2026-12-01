@@ -245,7 +245,8 @@ button,input,textarea,select{font-family:inherit}
   padding:12px 14px;overflow-x:auto;font-size:13px;line-height:1.6;
 }
 #board pre code{background:none;padding:0}
-#board strong{color:#fff}
+#board strong{color:#fff;font-weight:600}
+#board em{font-style:italic}
 #board hr{border:0;border-top:1px solid var(--line);margin:20px 0}
 #board blockquote{
   border-left:3px solid var(--amber);margin:13px 0;padding:3px 0 3px 14px;
@@ -675,7 +676,8 @@ button,input,textarea,select{font-family:inherit}
   font-family:Consolas,Menlo,monospace;font-size:.9em;
 }
 .msg .text strong,
-#bubble-text strong{color:#fff}
+#bubble-text strong{color:#fff;font-weight:600}
+#bubble-text em{font-style:italic}
 .msg .text .katex,
 #bubble-text .katex{font-size:1.02em}
 .msg .text .katex-display,

@@ -22,6 +22,23 @@
       .replace(/'/g, "&#39;");
   }
 
+  /**
+   * 模型经常直接吐 HTML 换行/强调（尤其数学推导里一串 `<br>`）。
+   * 这些内容必须先转成 Markdown 的换行/强调，否则会被 escapeHtml
+   * 变成字面 `&lt;br&gt;` 显示出来（用户看到的满屏 `<br>` 就是这个）。
+   *
+   * 只转换这几种无属性标签，其它 HTML 仍然按纯文本转义，不引入注入风险。
+   */
+  function normalizeHtmlMarkup(text) {
+    return String(text == null ? "" : text)
+      .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+      .replace(/<\s*\/?\s*p\s*>/gi, "\n\n")
+      .replace(/<\s*(?:b|strong)\s*>/gi, "**")
+      .replace(/<\s*\/\s*(?:b|strong)\s*>/gi, "**")
+      .replace(/<\s*(?:i|em)\s*>/gi, "*")
+      .replace(/<\s*\/\s*(?:i|em)\s*>/gi, "*");
+  }
+
   function hasKatex() {
     return typeof global.katex !== "undefined" && global.katex && global.katex.renderToString;
   }
@@ -104,18 +121,21 @@
     return parts;
   }
 
-  /** 行内规则：先转义，再套标签 */
+  /** 行内规则：先转义，再套标签（换行最后统一转 <br>） */
   function inline(text) {
     let out = escapeHtml(text);
     out = out.replace(/`([^`\n]+)`/g, "<code>$1</code>");
-    out = out.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-    out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    out = out.replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+    // 允许强调跨行：段落内已经按行合并，所以 [^*] 不会吞到下一段
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
+    out = out.replace(/~~([^~]+)~~/g, "<del>$1</del>");
     // 链接：只允许 http(s)，用 target=_blank
     out = out.replace(
       /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
       '<a href="$2" target="_blank" rel="noreferrer noopener">$1</a>'
     );
+    // 真正的换行放在最后转，避免被上面几步当成普通字符
+    out = out.replace(/\n/g, "<br>");
     return out;
   }
 
@@ -127,7 +147,8 @@
   }
 
   function renderMarkdown(src) {
-    const lines = String(src || "").replace(/\r\n/g, "\n").split("\n");
+    // 先归一化模型爱用的 HTML 换行/强调标签，再按行做 Markdown 解析
+    const lines = normalizeHtmlMarkup(src).replace(/\r\n/g, "\n").split("\n");
     const html = [];
     let i = 0;
 
@@ -216,7 +237,7 @@
         para.push(lines[i]);
         i++;
       }
-      html.push("<p>" + renderInlineWithMath(para.join("\n").replace(/\n/g, "<br>")) + "</p>");
+      html.push("<p>" + renderInlineWithMath(para.join("\n")) + "</p>");
     }
 
     return html.join("\n");

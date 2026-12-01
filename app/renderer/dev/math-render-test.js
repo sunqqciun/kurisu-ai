@@ -138,6 +138,23 @@ check("代码块", MD.render("```\ncode\n```").indexOf("<pre>") >= 0);
 const codeBlock = MD.render("```\n<script>x</script>\n```");
 check("代码块里的 HTML 也转义", codeBlock.indexOf("<script>") < 0);
 
+console.log("\n=== 6.5) 模型爱用的 HTML 换行/强调（<br> / <b> / <i>）===");
+const htmlBreak = MD.render("取正交余标架<br>\n\n<br>则<br>\n\n**结论**：*斜体*");
+check("不再出现字面 &lt;br&gt;", htmlBreak.indexOf("&lt;br") < 0,
+      htmlBreak.slice(0, 120));
+check("模型 <br> 被当成换行",
+      MD.render("甲<br>乙").indexOf("甲<br>乙") >= 0,
+      MD.render("甲<br>乙"));
+check("段落文字没被吞掉", htmlBreak.indexOf("取正交余标架") >= 0);
+check("模型 <b> 变成粗体",
+      MD.render("<b>重点</b>").indexOf("<strong>重点</strong>") >= 0);
+check("模型 <i> 变成斜体",
+      MD.render("<i>强调</i>").indexOf("<em>强调</em>") >= 0);
+check("纯换行也渲染成 <br>",
+      MD.render("第一行\n第二行").indexOf("第一行<br>第二行") >= 0);
+check("跨行加粗仍然生效",
+      MD.render("**跨行\n加粗**").indexOf("<strong>跨行<br>加粗</strong>") >= 0);
+
 console.log("\n=== 7) plain() 摘要（嘴边的话用，不该带 LaTeX）===");
 const p = MD.plain(ASIDE, 46);
 check("摘要去掉了 $ 符号", p.indexOf("$") < 0, p);
